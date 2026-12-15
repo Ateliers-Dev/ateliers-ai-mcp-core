@@ -66,7 +66,7 @@ public class CoreInfoTests
     public void RepositoryUrl_ShouldMatchExpected()
     {
         // Arrange
-        var expectedUrl = new Uri("https://github.com/yuu-git/ateliers-ai-mcp-core");
+        var expectedUrl = new Uri("https://github.com/Ateliers-Dev/ateliers-ai-mcp-core");
 
         // Act
         var repositoryUrl = new CoreInfo().RepositoryUrl;

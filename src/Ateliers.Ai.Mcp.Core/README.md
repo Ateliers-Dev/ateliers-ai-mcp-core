@@ -4,8 +4,10 @@ Atelirs MCP エコシステム[Model Context Protocol (MCP)](https://modelcontex
 
 ## インストール
 
+このパッケージは Ateliers の R2 NuGet フィードで公開しています。利用環境で `FEED_PUBLIC_BASE_URI` を設定し、このリポジトリの `NuGet.Config` と同じフィード設定を使用してください。
+
 ```bash
-dotnet add package Ateliers.Ai.Mcp.Core
+dotnet add package Ateliers.Ai.Mcp.Core --version 0.3.1-alpha.2
 ```
 
 ## 概要
@@ -200,8 +202,8 @@ services.AddSingleton<IMcpLogReader>(
 ## サポート
 
 - **ドキュメント**: [ateliers.dev](https://ateliers.dev)
-- **GitHub**: [yuu-git/ateliers-ai-mcp-core](https://github.com/yuu-git/ateliers-ai-mcp-core)
-- **Issues**: [GitHub Issues](https://github.com/yuu-git/ateliers-ai-mcp-core/issues)
+- **GitHub**: [Ateliers-Dev/ateliers-ai-mcp-core](https://github.com/Ateliers-Dev/ateliers-ai-mcp-core)
+- **Issues**: [GitHub Issues](https://github.com/Ateliers-Dev/ateliers-ai-mcp-core/issues)
 - 
 ## ステータス
 
@@ -209,6 +211,6 @@ services.AddSingleton<IMcpLogReader>(
 
 ## ライセンス
 
-MIT License - 詳細は [LICENSE](https://github.com/yuu-git/ateliers-ai-mcp-core/blob/master/LICENSE) ファイルをご覧ください。
+MIT License - 詳細は [LICENSE](https://github.com/Ateliers-Dev/ateliers-ai-mcp-core/blob/main/LICENSE) ファイルをご覧ください。
 
 
