@@ -2,117 +2,147 @@ name: CI/CD Pipeline
 
 on:
   push:
-    branches: [ master ]
+    branches: [ main ]
     tags: [ 'v*' ]
   pull_request:
-    branches: [ master ]
+    branches: [ main ]
 
 env:
   DOTNET_VERSION: '10.0.x'
   CONFIGURATION: 'Release'
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+
+permissions:
+  contents: read
 
 jobs:
-  # ビルド & テスト
   build-and-test:
     runs-on: ubuntu-latest
-    
     permissions:
       contents: read
-      checks: write  # test-reporter 用
-      pull-requests: write  # PR へのコメント用
-    
+      checks: write
+      pull-requests: write
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          fetch-depth: 0  # GitVersion などで使用する場合
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
-
-      - name: Cache NuGet packages
-        uses: actions/cache@v4
+      - uses: actions/cache@v4
         with:
           path: ~/.nuget/packages
           key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
-          restore-keys: |
-            ${{ runner.os }}-nuget-
-
+          restore-keys: ${{ runner.os }}-nuget-
       - name: Restore dependencies
-        run: dotnet restore
-
-      - name: Build
-        run: dotnet build --configuration ${{ env.CONFIGURATION }} --no-restore
-
-      - name: Test
-        run: dotnet test --configuration ${{ env.CONFIGURATION }} --no-build --verbosity normal --collect:"XPlat Code Coverage" --logger "trx;LogFileName=test-results.trx"
-
-      - name: Upload test results
+        env:
+          FEED_PUBLIC_BASE_URI: ${{ secrets.NUGET_FEED_R2_PUBLIC_BASE_URI }}
+        run: |
+          [[ "$FEED_PUBLIC_BASE_URI" == https://*/ ]] || { echo "::error::NUGET_FEED_R2_PUBLIC_BASE_URI が未設定または不正です"; exit 1; }
+          dotnet restore src/Ateliers.Ai.Mcp.Core.UnitTests/Ateliers.Ai.Mcp.Core.UnitTests.csproj --configfile NuGet.Config
+      - run: dotnet build src/Ateliers.Ai.Mcp.Core.UnitTests/Ateliers.Ai.Mcp.Core.UnitTests.csproj --configuration ${{ env.CONFIGURATION }} --no-restore
+      - run: dotnet test src/Ateliers.Ai.Mcp.Core.UnitTests/Ateliers.Ai.Mcp.Core.UnitTests.csproj --configuration ${{ env.CONFIGURATION }} --no-build --verbosity normal --collect:"XPlat Code Coverage" --logger "trx;LogFileName=test-results.trx"
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
           name: test-results
           path: |
             **/TestResults/**/*.trx
             **/TestResults/**/*.xml
 
-      - name: Publish test results
-        if: always()
-        uses: dorny/test-reporter@v1
-        with:
-          name: Test Results
-          path: '**/TestResults/**/test-results.trx'
-          reporter: dotnet-trx
-          fail-on-error: true
-
-      - name: Upload coverage to Codecov (optional)
-        if: success()
-        uses: codecov/codecov-action@v4
-        with:
-          files: '**/TestResults/**/coverage.cobertura.xml'
-          fail_ci_if_error: false
-
-  # NuGet パッケージ公開（Tagプッシュ時のみ）
-  publish-nuget:
+  pack-check:
     needs: build-and-test
-    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
-    
-    permissions:
-      contents: write  # GitHub Releases 用
-      packages: write  # GitHub Packages 用（オプション）
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
-
-      - name: Restore dependencies
-        run: dotnet restore src/Ateliers.Ai.Mcp.Core/Ateliers.Ai.Mcp.Core.csproj
-
-      - name: Build
-        run: dotnet build src/Ateliers.Ai.Mcp.Core/Ateliers.Ai.Mcp.Core.csproj --configuration ${{ env.CONFIGURATION }} --no-restore
-
-      - name: Pack
-        run: dotnet pack src/Ateliers.Ai.Mcp.Core/Ateliers.Ai.Mcp.Core.csproj --configuration ${{ env.CONFIGURATION }} --no-build --output ./packages
-
-      - name: Publish to NuGet.org
-        run: dotnet nuget push ./packages/*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ secrets.NUGET_API_KEY }} --skip-duplicate
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v1
-        with:
-          files: ./packages/*.*nupkg
-          generate_release_notes: true
-          draft: false
-          prerelease: ${{ contains(github.ref_name, '-') }}
+      - name: Build and pack
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FEED_PUBLIC_BASE_URI: ${{ secrets.NUGET_FEED_R2_PUBLIC_BASE_URI }}
+        run: |
+          dotnet restore src/Ateliers.Ai.Mcp.Core/Ateliers.Ai.Mcp.Core.csproj --configfile NuGet.Config
+          dotnet build src/Ateliers.Ai.Mcp.Core/Ateliers.Ai.Mcp.Core.csproj --configuration ${{ env.CONFIGURATION }} --no-restore
+          dotnet pack src/Ateliers.Ai.Mcp.Core/Ateliers.Ai.Mcp.Core.csproj --configuration ${{ env.CONFIGURATION }} --no-build --output ./packages
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-packages
+          path: ./packages/*.*nupkg
+          if-no-files-found: error
+
+  check-release-tag:
+    needs: pack-check
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check release tag
+        id: tag
+        env:
+          TAG: ${{ github.ref_name }}
+          PROJECT: src/Ateliers.Ai.Mcp.Core/Ateliers.Ai.Mcp.Core.csproj
+        run: |
+          version="${TAG#v}"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::タグ ${TAG} の形式が不正です"
+            exit 1
+          fi
+          project_version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$PROJECT" | head -n 1)
+          if [ "$version" != "$project_version" ]; then
+            echo "::error::タグの版 ${version} と csproj の Version ${project_version} が一致しません"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::タグのコミットが main に含まれていません"
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+  publish-feed:
+    needs: check-release-tag
+    permissions:
+      contents: read
+    concurrency:
+      group: nuget-feed-${{ github.repository }}
+      cancel-in-progress: false
+    uses: Ateliers-Dev/ateliers-nuget-feed-workflows/.github/workflows/sleet-feed.yml@v1
+    with:
+      operation: publish
+      config-path: .github/nuget-feed.config.json
+      source-repository: ${{ github.repository }}
+      source-ref: ${{ github.ref_name }}
+      project: src/Ateliers.Ai.Mcp.Core/Ateliers.Ai.Mcp.Core.csproj
+      version: ${{ needs.check-release-tag.outputs.version }}
+    secrets:
+      R2_ACCOUNT_ID: ${{ secrets.NUGET_FEED_R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.NUGET_FEED_R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.NUGET_FEED_R2_SECRET_ACCESS_KEY }}
+      R2_PUBLIC_BASE_URI: ${{ secrets.NUGET_FEED_R2_PUBLIC_BASE_URI }}
+
+  release:
+    needs: publish-feed
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-packages
+          path: packages
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" packages/*nupkg --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes "${flags[@]}"

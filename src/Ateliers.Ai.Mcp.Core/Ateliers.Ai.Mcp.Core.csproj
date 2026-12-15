@@ -6,15 +6,15 @@
     <LangVersion>latest</LangVersion>
 
     <!-- NuGet パッケージ情報 -->
-    <Version>0.3.1-alpha.1</Version>
+    <Version>0.3.1-alpha.2</Version>
     <PackageId>Ateliers.Ai.Mcp.Core</PackageId>
     <Authors>ateliers</Authors>
     <Company>ateliers.dev</Company>
     <Product>Ateliers AI MCP</Product>
     <Description>Ateliers MCP エコシステムのコア</Description>
     <PackageTags>mcp;ai;core;infrastructure</PackageTags>
-    <PackageProjectUrl>https://github.com/yuu-git/ateliers-ai-mcp-core</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/yuu-git/ateliers-ai-mcp-core</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/Ateliers-Dev/ateliers-ai-mcp-core</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Ateliers-Dev/ateliers-ai-mcp-core</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
@@ -22,7 +22,7 @@
     <!-- Assembly情報の自動生成（追加） -->
     <AssemblyVersion>0.3.1.0</AssemblyVersion>
     <FileVersion>0.3.1.0</FileVersion>
-    <InformationalVersion>0.3.1-alpha.1</InformationalVersion>
+    <InformationalVersion>0.3.1-alpha.2</InformationalVersion>
 
     <!-- NuGet パッケージ設定 -->
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
@@ -39,7 +39,7 @@
 
   <!-- 基本的な依存パッケージ -->
   <ItemGroup>
-    <PackageReference Include="Ateliers.Core" Version="0.1.0-alpha.1" />
+    <PackageReference Include="Ateliers.Core" Version="0.3.0-preview.3" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.2" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.2" />
   </ItemGroup>
