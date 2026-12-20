@@ -38,10 +38,7 @@ jobs:
           key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
           restore-keys: ${{ runner.os }}-nuget-
       - name: Restore dependencies
-        env:
-          FEED_PUBLIC_BASE_URI: ${{ secrets.NUGET_FEED_R2_PUBLIC_BASE_URI }}
         run: |
-          [[ "$FEED_PUBLIC_BASE_URI" == https://*/ ]] || { echo "::error::NUGET_FEED_R2_PUBLIC_BASE_URI が未設定または不正です"; exit 1; }
           dotnet restore src/Ateliers.Ai.Mcp.Core.UnitTests/Ateliers.Ai.Mcp.Core.UnitTests.csproj --configfile NuGet.Config
       - run: dotnet build src/Ateliers.Ai.Mcp.Core.UnitTests/Ateliers.Ai.Mcp.Core.UnitTests.csproj --configuration ${{ env.CONFIGURATION }} --no-restore
       - run: dotnet test src/Ateliers.Ai.Mcp.Core.UnitTests/Ateliers.Ai.Mcp.Core.UnitTests.csproj --configuration ${{ env.CONFIGURATION }} --no-build --verbosity normal --collect:"XPlat Code Coverage" --logger "trx;LogFileName=test-results.trx"
@@ -64,8 +61,6 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
       - name: Build and pack
-        env:
-          FEED_PUBLIC_BASE_URI: ${{ secrets.NUGET_FEED_R2_PUBLIC_BASE_URI }}
         run: |
           dotnet restore src/Ateliers.Ai.Mcp.Core/Ateliers.Ai.Mcp.Core.csproj --configfile NuGet.Config
           dotnet build src/Ateliers.Ai.Mcp.Core/Ateliers.Ai.Mcp.Core.csproj --configuration ${{ env.CONFIGURATION }} --no-restore
