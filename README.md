@@ -7,7 +7,7 @@ C#で[Model Context Protocol (MCP)](https://modelcontextprotocol.io/)実装を�
 
 ## インストール
 
-このパッケージは Ateliers の R2 NuGet フィードで公開しています。利用環境で `FEED_PUBLIC_BASE_URI` を設定し、このリポジトリの `NuGet.Config` と同じフィード設定を使用してください。
+このパッケージは Ateliers の公開 R2 NuGet フィードで配布しています。公開 URL はリポジトリの `NuGet.Config` に設定済みで、認証や環境変数の設定なしに復元できます。
 
 ```bash
 dotnet add package Ateliers.Ai.Mcp.Core --version 0.3.1-alpha.2
